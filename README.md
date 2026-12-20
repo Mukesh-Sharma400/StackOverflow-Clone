@@ -26,7 +26,7 @@ Live site: https://stackoverflow-mukesh.netlify.app
 
 ## Getting Started
 
-You need [Node.js](https://nodejs.org/) 22.12 or later.
+You need [Node.js](https://nodejs.org/) 24.
 
 1. Clone the repository and install both parts:
 
@@ -65,7 +65,7 @@ npm run lint --prefix client
 
 ## Deployment
 
-- **Client:** Vercel, configured in `vercel.json`. Import the repository and keep the root directory as it is. Set `VITE_API_URL` to use a different API.
+- **Client:** Vercel, configured in `client/vercel.json`. Import the repository and set Root Directory to `client`. Set `VITE_API_URL` to use a different API.
 - **Server:** any Node.js host. Set `CONNECTION_URL` and `JWT_SECRET`, and start it with `npm start`.
 
 ## Author
