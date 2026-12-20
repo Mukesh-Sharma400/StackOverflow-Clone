@@ -1,80 +1,70 @@
-import mongoose from "mongoose";
-import Questions from "../models/questions.js";
+import Question from "../models/questions.js";
+import User from "../models/auth.js";
+import { InputError, readTags, readText } from "../utils/input.js";
+
+const notFound = (res) =>
+  res.status(404).json({ message: "Question not found" });
 
 export const AskQuestion = async (req, res) => {
-  const postQuestionData = req.body;
-  const userId = req.userId;
-  const postQuestion = new Questions({ ...postQuestionData, userId });
-  try {
-    await postQuestion.save();
-    res.status(200).json("Posted a question successfully");
-  } catch (error) {
-    console.log(error);
-    res.status(409).json("Couldn't post a new question");
-  }
+  const questionTitle = readText(req.body, "questionTitle", {
+    label: "Title",
+    max: 150,
+  });
+  const questionBody = readText(req.body, "questionBody", {
+    label: "Body",
+    max: 30000,
+  });
+  const questionTags = readTags(req.body?.questionTags, { min: 1, max: 5 });
+
+  const author = await User.findById(req.userId);
+  if (!author) return res.status(401).json({ message: "Log in to continue" });
+
+  const question = await Question.create({
+    questionTitle,
+    questionBody,
+    questionTags,
+    userPosted: author.name,
+    userId: req.userId,
+  });
+  res.status(200).json(question);
 };
 
 export const getAllQuestions = async (req, res) => {
-  try {
-    const questionList = await Questions.find().sort("-askedOn");
-    res.status(200).json(questionList);
-  } catch (error) {
-    res.status(404).json({ message: error.message });
-  }
+  res.status(200).json(await Question.find().sort("-askedOn"));
 };
 
 export const voteQuestion = async (req, res) => {
   const { id: _id } = req.params;
-  const { value } = req.body;
-  const userId = req.userId;
-  if (!mongoose.Types.ObjectId.isValid(_id)) {
-    return res.status(404).send("question unavailable...");
+  const { userId } = req;
+  const value = req.body?.value;
+  if (value !== "upVote" && value !== "downVote") {
+    throw new InputError("Vote must be upVote or downVote");
   }
-  try {
-    const question = await Questions.findById(_id);
-    const upIndex = question.upVote.findIndex((id) => id === String(userId));
-    const downIndex = question.downVote.findIndex(
-      (id) => id === String(userId)
+  const opposite = value === "upVote" ? "downVote" : "upVote";
+
+  // Voting the same way again takes the vote back.
+  const undone = await Question.updateOne(
+    { _id, [value]: userId },
+    { $pull: { [value]: userId } }
+  );
+  if (undone.matchedCount === 0) {
+    const voted = await Question.updateOne(
+      { _id },
+      { $addToSet: { [value]: userId }, $pull: { [opposite]: userId } }
     );
-    if (value === "upVote") {
-      if (downIndex !== -1) {
-        question.downVote = question.downVote.filter(
-          (id) => id !== String(userId)
-        );
-      }
-      if (upIndex === -1) {
-        question.upVote.push(userId);
-      } else {
-        question.upVote = question.upVote.filter((id) => id !== String(userId));
-      }
-    } else if (value === "downVote") {
-      if (upIndex !== -1) {
-        question.upVote = question.upVote.filter((id) => id !== String(userId));
-      }
-      if (downIndex === -1) {
-        question.downVote.push(userId);
-      } else {
-        question.downVote = question.downVote.filter(
-          (id) => id !== String(userId)
-        );
-      }
-    }
-    await Questions.findByIdAndUpdate(_id, question);
-    res.status(200).json({ message: "voted successfully..." });
-  } catch (error) {
-    res.status(404).json({ message: "id not found" });
+    if (voted.matchedCount === 0) return notFound(res);
   }
+  res.status(200).json({ message: "Voted" });
 };
 
 export const deleteQuestion = async (req, res) => {
-  const { id: _id } = req.params;
-  if (!mongoose.Types.ObjectId.isValid(_id)) {
-    return res.status(404).send("question unavailable...");
+  const question = await Question.findById(req.params.id);
+  if (!question) return notFound(res);
+  if (question.userId !== req.userId) {
+    return res
+      .status(403)
+      .json({ message: "You can only delete your own questions" });
   }
-  try {
-    await Questions.findByIdAndRemove(_id);
-    res.status(200).json({ message: "successfully deleted..." });
-  } catch (error) {
-    res.status(404).json({ message: error.message });
-  }
+  await question.deleteOne();
+  res.status(200).json({ message: "Question deleted" });
 };

@@ -1,27 +1,22 @@
-import React from "react";
+const COLORS = ["#a43e00", "#0a5c9e", "#2e6b34", "#7a3b8f", "#8a2846", "#4b5320"];
 
-const Avatar = ({
-  children,
-  backgroundColor,
-  px,
-  py,
-  color,
-  borderRadius,
-  fontSize,
-  cursor,
-}) => {
-  const style = {
-    backgroundColor,
-    padding: `${py} ${px}`,
-    color: color || "black",
-    borderRadius,
-    fontSize,
-    textAlign: "center",
-    cursor: cursor || null,
-    textDecoration: "none",
-  };
-
-  return <div style={style}>{children}</div>;
+/** A user's initial on a colour that stays the same for that name. */
+const Avatar = ({ name = "?", size = 32 }) => {
+  const sum = [...name].reduce((total, char) => total + char.codePointAt(0), 0);
+  return (
+    <span
+      className="avatar"
+      aria-hidden="true"
+      style={{
+        width: size,
+        height: size,
+        fontSize: size * 0.5,
+        background: COLORS[sum % COLORS.length],
+      }}
+    >
+      {[...name][0]?.toUpperCase()}
+    </span>
+  );
 };
 
 export default Avatar;

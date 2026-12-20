@@ -1,36 +1,18 @@
-import cors from "cors";
-import dotenv from "dotenv";
-import express from "express";
+import "dotenv/config";
 import mongoose from "mongoose";
-import userRoutes from "./routes/users.js";
-import answerRoutes from "./routes/Answers.js";
-import questionRoutes from "./routes/Questions.js";
+import app from "./app.js";
 
-const app = express();
-dotenv.config();
+const { CONNECTION_URL, JWT_SECRET, PORT = 5000 } = process.env;
 
-app.use(express.json({ limit: "30mb", extended: true }));
-app.use(express.urlencoded({ limit: "30mb", extended: true }));
-app.use(cors());
+if (!CONNECTION_URL || !JWT_SECRET) {
+  console.error("Set CONNECTION_URL and JWT_SECRET (see .env.example)");
+  process.exit(1);
+}
 
-app.get("/", (req, res) => {
-  res.send("This is a stack overflow clone API");
-});
-
-app.use("/user", userRoutes);
-app.use("/answer", answerRoutes);
-app.use("/questions", questionRoutes);
-
-const PORT = process.env.PORT || 5000;
-
-const DATABASE_URL = process.env.CONNECTION_URL;
-
-mongoose.set("strictQuery", true);
-mongoose
-  .connect(DATABASE_URL, { useNewUrlParser: true, useUnifiedTopology: true })
-  .then(() =>
-    app.listen(PORT, () => {
-      console.log(`server running on port ${PORT}`);
-    })
-  )
-  .catch((err) => console.log(err.message));
+try {
+  await mongoose.connect(CONNECTION_URL);
+  app.listen(PORT, () => console.log(`server running on port ${PORT}`));
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
+}

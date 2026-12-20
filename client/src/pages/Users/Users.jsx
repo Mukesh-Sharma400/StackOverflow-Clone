@@ -1,17 +1,35 @@
-import React from "react";
-import UsersList from "./UsersList";
-import LeftSidebar from "../../components/LeftSidebar/LeftSidebar";
-import "./Users.css";
+import { useDispatch, useSelector } from "react-redux";
+import { Link } from "react-router-dom";
+import { fetchAllUsers } from "../../actions/users";
+import Avatar from "../../components/Avatar/Avatar";
+import DataState from "../../components/DataState/DataState";
+import { timeAgo } from "../../utils/format";
 
 const Users = () => {
+  const { data, error } = useSelector((state) => state.users);
+  const dispatch = useDispatch();
+
   return (
-    <div className="home-container-1">
-      <LeftSidebar />
-      <div className="home-container-2" style={{ marginTop: "30px" }}>
-        <h1 style={{ fontWeight: "400" }}>Users</h1>
-        <UsersList />
-      </div>
-    </div>
+    <>
+      <h1>Users</h1>
+      {data ? (
+        <ul className="grid">
+          {data.map((user) => (
+            <li key={user._id}>
+              <Link to={`/Users/${user._id}`} className="user-card">
+                <Avatar name={user.name} size={44} />
+                <span>
+                  <strong>{user.name}</strong>
+                  <span className="muted">joined {timeAgo(user.joinedOn)}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <DataState error={error} onRetry={() => dispatch(fetchAllUsers())} />
+      )}
+    </>
   );
 };
 

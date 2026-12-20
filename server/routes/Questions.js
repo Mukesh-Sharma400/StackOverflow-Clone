@@ -6,8 +6,11 @@ import {
   voteQuestion,
 } from "../controllers/Questions.js";
 import auth from "../middleware/auth.js";
+import validateId from "../middleware/validateId.js";
 
 const router = express.Router();
+
+router.param("id", validateId);
 
 router.get("/get", getAllQuestions);
 router.post("/Ask", auth, AskQuestion);

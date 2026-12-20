@@ -1,65 +1,27 @@
-import * as api from "../api/index";
+// Apart from the fetch, these reject with a displayable Error so the page that
+// started the action can show what went wrong.
+import * as api from "../api";
 
-export const askQuestion = (questionData, navigate) => async (dispatch) => {
-  try {
-    const { data } = await api.postQuestion(questionData);
-    dispatch({ type: "POST_QUESTION", payload: data });
-    dispatch(fetchAllQuestions());
-    navigate("/");
-  } catch (error) {
-    console.log(error);
-  }
-};
-
-export const deleteQuestion = (id, navigate) => async (dispatch) => {
-  try {
-    await api.deleteQuestion(id);
-    dispatch(fetchAllQuestions());
-    navigate("/");
-  } catch (error) {
-    console.log(error);
-  }
-};
-
-export const voteQuestion = (id, value) => async (dispatch) => {
-  try {
-    await api.voteQuestion(id, value);
-    dispatch(fetchAllQuestions());
-  } catch (error) {
-    console.log(error);
-  }
-};
-
-export const fetchAllQuestions = () => async (disptach) => {
+export const fetchAllQuestions = () => async (dispatch) => {
+  dispatch({ type: "FETCH_QUESTIONS_START" });
   try {
     const { data } = await api.getAllQuestions();
-    disptach({ type: "FETCH_ALL_QUESTIONS", payload: data });
+    dispatch({ type: "FETCH_QUESTIONS_DONE", payload: data });
   } catch (error) {
-    console.log(error);
+    dispatch({ type: "FETCH_QUESTIONS_FAILED", payload: error.message });
   }
 };
 
-export const postAnswer = (answerData) => async (dispatch) => {
-  try {
-    const { id, noOfAnswers, answerBody, userAnswered } = answerData;
-    const { data } = await api.postAnswer(
-      id,
-      noOfAnswers,
-      answerBody,
-      userAnswered
-    );
-    dispatch({ type: "POST_ANSWER", payload: data });
-    dispatch(fetchAllQuestions());
-  } catch (error) {
-    console.log(error);
-  }
+const thenRefresh = (request) => async (dispatch) => {
+  const { data } = await request;
+  await dispatch(fetchAllQuestions());
+  return data;
 };
 
-export const deleteAnswer = (id, answerId, noOfAnswers) => async (dispatch) => {
-  try {
-    await api.deleteAnswer(id, answerId, noOfAnswers);
-    dispatch(fetchAllQuestions());
-  } catch (error) {
-    console.log(error);
-  }
-};
+export const askQuestion = (question) => thenRefresh(api.postQuestion(question));
+export const deleteQuestion = (id) => thenRefresh(api.deleteQuestion(id));
+export const voteQuestion = (id, value) =>
+  thenRefresh(api.voteQuestion(id, value));
+export const postAnswer = (id, body) => thenRefresh(api.postAnswer(id, body));
+export const deleteAnswer = (id, answerId) =>
+  thenRefresh(api.deleteAnswer(id, answerId));

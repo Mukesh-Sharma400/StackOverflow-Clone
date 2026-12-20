@@ -1,80 +1,85 @@
-import React, { useState } from "react";
-import { useParams } from "react-router";
-import { useSelector } from "react-redux";
-import moment from "moment";
-import ProfileBio from "./ProfileBio";
-import EditProfileForm from "./EditProfileForm";
+import { useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { Link, useParams } from "react-router-dom";
+import { fetchAllUsers } from "../../actions/users";
 import Avatar from "../../components/Avatar/Avatar";
-import LeftSidebar from "../../components/LeftSidebar/LeftSidebar";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faBirthdayCake, faPen } from "@fortawesome/free-solid-svg-icons";
-import "./UsersProfile.css";
+import DataState from "../../components/DataState/DataState";
+import { timeAgo } from "../../utils/format";
+import { tagLink } from "../../utils/questions";
+import NotFound from "../NotFound";
+import EditProfileForm from "./EditProfileForm";
 
 const UserProfile = () => {
   const { id } = useParams();
-  const [Switch, setSwitch] = useState(false);
-  const users = useSelector((state) => state.usersReducer);
-  const currentProfile = users.filter((user) => user._id === id)[0];
-  const currentUser = useSelector((state) => state.currentUserReducer);
+  const { data: users, error } = useSelector((state) => state.users);
+  const questions = useSelector((state) => state.questions.data);
+  const currentUser = useSelector((state) => state.currentUser);
+  const dispatch = useDispatch();
+  const [editing, setEditing] = useState(false);
+
+  if (!users) {
+    return (
+      <DataState error={error} onRetry={() => dispatch(fetchAllUsers())} />
+    );
+  }
+  const profile = users.find(({ _id }) => _id === id);
+  if (!profile) return <NotFound what="User" />;
+
+  const isOwn = currentUser?._id === id;
+  const asked = questions?.filter(({ userId }) => userId === id) ?? [];
 
   return (
-    <div className="home-container-1">
-      <LeftSidebar />
-      <div className="home-container-2">
-        <section>
-          <div className="user-details-container">
-            <div className="user-details">
-              <Avatar
-                backgroundColor="purple"
-                color="white"
-                fontSize="50px"
-                px="40px"
-                py="30px"
-                borderRadius="5px"
-              >
-                {currentProfile?.name.charAt(0).toUpperCase()}
-              </Avatar>
-              <div className="user-name">
-                <h1>{currentProfile?.name}</h1>
-                <p>
-                  <FontAwesomeIcon icon={faBirthdayCake} /> Joined{" "}
-                  {moment(currentProfile?.joinedOn).fromNow()}
-                </p>
-              </div>
-            </div>
-            {currentUser?.result._id === id && (
-              <button
-                type="button"
-                onClick={() => setSwitch(true)}
-                className="edit-profile-btn edit-profile-btn-big"
-              >
-                <FontAwesomeIcon icon={faPen} /> Edit Profile
-              </button>
-            )}
-            {currentUser?.result._id === id && (
-              <button
-                type="button"
-                onClick={() => setSwitch(true)}
-                className="edit-profile-btn edit-profile-btn-small"
-              >
-                <FontAwesomeIcon icon={faPen} />
-              </button>
-            )}
-          </div>
-          <>
-            {Switch ? (
-              <EditProfileForm
-                currentUser={currentUser}
-                setSwitch={setSwitch}
-                className="edit-profile-form"
-              />
-            ) : (
-              <ProfileBio currentProfile={currentProfile} />
-            )}
-          </>
-        </section>
+    <>
+      <div className="profile-head">
+        <Avatar name={profile.name} size={96} />
+        <div>
+          <h1>{profile.name}</h1>
+          <p className="muted">joined {timeAgo(profile.joinedOn)}</p>
+        </div>
+        {isOwn && !editing && (
+          <button
+            type="button"
+            className="btn btn-light"
+            onClick={() => setEditing(true)}
+          >
+            Edit profile
+          </button>
+        )}
       </div>
-    </div>
+
+      {isOwn && editing ? (
+        <EditProfileForm profile={profile} onClose={() => setEditing(false)} />
+      ) : (
+        <>
+          <h2>About</h2>
+          <p className="about">{profile.about || "No bio yet."}</p>
+          <h2>Watched tags</h2>
+          {profile.tags.length > 0 ? (
+            <div className="tags">
+              {[...new Set(profile.tags)].filter(Boolean).map((tag) => (
+                <Link key={tag} to={tagLink(tag)} className="tag">
+                  {tag}
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p>No watched tags.</p>
+          )}
+          <h2>Questions</h2>
+          {asked.length > 0 ? (
+            <ul className="plain-list">
+              {asked.map(({ _id, questionTitle }) => (
+                <li key={_id}>
+                  <Link to={`/Questions/${_id}`}>{questionTitle}</Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>No questions asked.</p>
+          )}
+        </>
+      )}
+    </>
   );
 };
 
