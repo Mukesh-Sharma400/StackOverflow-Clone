@@ -26,7 +26,7 @@ Live site: https://stackoverflow-mukesh.netlify.app
 
 ## Getting Started
 
-You need [Node.js](https://nodejs.org/) 24.
+You need [Node.js](https://nodejs.org/) 26.
 
 1. Clone the repository and install both parts:
 
