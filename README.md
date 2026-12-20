@@ -65,7 +65,7 @@ npm run lint --prefix client
 
 ## Deployment
 
-- **Client:** Netlify, configured in `netlify.toml`. Set `VITE_API_URL` at build time to use a different API.
+- **Client:** Vercel, configured in `vercel.json`. Import the repository and keep the root directory as it is. Set `VITE_API_URL` to use a different API.
 - **Server:** any Node.js host. Set `CONNECTION_URL` and `JWT_SECRET`, and start it with `npm start`.
 
 ## Author
