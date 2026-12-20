@@ -45,12 +45,14 @@ const AskQuestion = () => {
         <div className="field">
           <label htmlFor="title">Title</label>
           <p id="title-hint">
-            Be specific, as if you were asking another person.
+            Be specific, as if you were asking another person. At least 15
+            characters.
           </p>
           <input
             id="title"
             name="title"
             required
+            minLength={15}
             maxLength={150}
             aria-describedby="title-hint"
             placeholder="e.g. How do I find the index of an element in an array?"
@@ -60,13 +62,15 @@ const AskQuestion = () => {
           <label htmlFor="body">Body</label>
           <p id="body-hint">
             Include everything someone needs to answer. Use `backticks` for
-            code, or ``` on its own line around longer code.
+            code, or ``` on its own line around longer code. At least 30
+            characters.
           </p>
           <textarea
             id="body"
             name="body"
             rows="12"
             required
+            minLength={30}
             maxLength={30000}
             aria-describedby="body-hint"
           />

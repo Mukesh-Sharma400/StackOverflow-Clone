@@ -183,13 +183,14 @@ const QuestionDetails = () => {
             <div className="field">
               <label htmlFor="answer">Answer</label>
               <p id="answer-hint">
-                Use `backticks` for code, or ``` on its own line around longer
-                code.
+                At least 20 characters. Use `backticks` for code, or ``` on its
+                own line around longer code.
               </p>
               <textarea
                 id="answer"
                 rows="8"
                 required
+                minLength={20}
                 maxLength={30000}
                 aria-describedby="answer-hint"
                 value={answer}

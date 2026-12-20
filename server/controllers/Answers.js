@@ -5,7 +5,9 @@ import { readText } from "../utils/input.js";
 export const postAnswer = async (req, res) => {
   const answerBody = readText(req.body, "answerBody", {
     label: "Answer",
+    min: 20,
     max: 30000,
+    words: true,
   });
   const author = await User.findById(req.userId);
   if (!author) return res.status(401).json({ message: "Log in to continue" });
