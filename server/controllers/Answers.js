@@ -1,51 +1,46 @@
-import mongoose from "mongoose";
-import Questions from "../models/questions.js";
+import Question from "../models/questions.js";
+import User from "../models/auth.js";
+import { readText } from "../utils/input.js";
 
 export const postAnswer = async (req, res) => {
-  const { id: _id } = req.params;
-  const { noOfAnswers, answerBody, userAnswered } = req.body;
-  const userId = req.userId;
-  if (!mongoose.Types.ObjectId.isValid(_id)) {
-    return res.status(404).send("question unavailable...");
-  }
-  updateNoOfQuestions(_id, noOfAnswers);
-  try {
-    const updatedQuestion = await Questions.findByIdAndUpdate(_id, {
-      $addToSet: { answer: [{ answerBody, userAnswered, userId }] },
-    });
-    res.status(200).json(updatedQuestion);
-  } catch (error) {
-    res.status(400).json("error in updating");
-  }
-};
+  const answerBody = readText(req.body, "answerBody", {
+    label: "Answer",
+    max: 30000,
+  });
+  const author = await User.findById(req.userId);
+  if (!author) return res.status(401).json({ message: "Log in to continue" });
 
-const updateNoOfQuestions = async (_id, noOfAnswers) => {
-  try {
-    await Questions.findByIdAndUpdate(_id, {
-      $set: { noOfAnswers: noOfAnswers },
-    });
-  } catch (error) {
-    console.log(error);
+  const question = await Question.findByIdAndUpdate(
+    req.params.id,
+    {
+      $push: {
+        answer: { answerBody, userAnswered: author.name, userId: req.userId },
+      },
+      $inc: { noOfAnswers: 1 },
+    },
+    { returnDocument: "after" }
+  );
+  if (!question) {
+    return res.status(404).json({ message: "Question not found" });
   }
+  res.status(200).json(question);
 };
 
 export const deleteAnswer = async (req, res) => {
-  const { id: _id } = req.params;
-  const { answerId, noOfAnswers } = req.body;
-  if (!mongoose.Types.ObjectId.isValid(_id)) {
-    return res.status(404).send("Question unavailable...");
+  const question = await Question.findById(req.params.id);
+  const answer = question?.answer.find(
+    ({ _id }) => String(_id) === String(req.body?.answerId)
+  );
+  if (!answer) return res.status(404).json({ message: "Answer not found" });
+  if (answer.userId !== req.userId) {
+    return res
+      .status(403)
+      .json({ message: "You can only delete your own answers" });
   }
-  if (!mongoose.Types.ObjectId.isValid(answerId)) {
-    return res.status(404).send("Answer unavailable...");
-  }
-  updateNoOfQuestions(_id, noOfAnswers);
-  try {
-    await Questions.updateOne(
-      { _id },
-      { $pull: { answer: { _id: answerId } } }
-    );
-    res.status(200).json({ message: "Successfully deleted..." });
-  } catch (error) {
-    res.status(405).json(error);
-  }
+
+  await Question.updateOne(
+    { _id: question._id, "answer._id": answer._id },
+    { $pull: { answer: { _id: answer._id } }, $inc: { noOfAnswers: -1 } }
+  );
+  res.status(200).json({ message: "Answer deleted" });
 };

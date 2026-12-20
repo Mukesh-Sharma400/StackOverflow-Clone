@@ -1,98 +1,97 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { Navigate, useNavigate } from "react-router-dom";
 import { askQuestion } from "../../actions/question";
-import "./AskQuestion.css";
+import { parseTags } from "../../utils/questions";
 
 const AskQuestion = () => {
-  const [questionTitle, setQuestionTitle] = useState("");
-  const [questionBody, setQuestionBody] = useState("");
-  const [questionTags, setQuestionTags] = useState("");
-  const User = useSelector((state) => state.currentUserReducer);
-  const navigate = useNavigate();
+  const user = useSelector((state) => state.currentUser);
   const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleSubmit = (e) => {
+  if (!user) {
+    return <Navigate to="/Auth" replace state={{ from: "/AskQuestion" }} />;
+  }
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log({ questionTitle, questionBody, questionTags });
-    dispatch(
-      askQuestion(
-        {
-          questionTitle,
-          questionBody,
-          questionTags,
-          userPosted: User.result.name,
-        },
-        navigate
-      )
-    );
-  };
+    const form = new FormData(e.currentTarget);
+    const questionTags = parseTags(form.get("tags"));
+    if (questionTags.length > 5) return setError("Use 5 tags or fewer");
 
-  const handleEnter = (e) => {
-    if (e.key === "Enter") {
-      setQuestionBody(questionBody + "\n");
+    setError("");
+    setBusy(true);
+    try {
+      const question = await dispatch(
+        askQuestion({
+          questionTitle: form.get("title"),
+          questionBody: form.get("body"),
+          questionTags,
+        })
+      );
+      navigate(`/Questions/${question._id}`);
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
     }
   };
 
   return (
-    <div className="ask-question">
-      <div className="ask-ques-container">
-        <h1>Ask a Public Question</h1>
-        <form className="askquesform" onSubmit={handleSubmit}>
-          <div className="ask-form-container">
-            <label htmlFor="ask-ques-title">
-              <h4>Title</h4>
-              <p>
-                Be specific and imagine you’re asking a question to another
-                person
-              </p>
-              <input
-                type="text"
-                id="ask-ques-title"
-                onChange={(e) => {
-                  setQuestionTitle(e.target.value);
-                }}
-                placeholder="e.g. Is there an R function for finding the index of an element in a vector?"
-              />
-            </label>
-            <label htmlFor="ask-ques-body">
-              <h4>Body</h4>
-              <p>
-                Include all the information someone would need to answer your
-                question
-              </p>
-              <textarea
-                name=""
-                id="ask-ques-body"
-                onChange={(e) => {
-                  setQuestionBody(e.target.value);
-                }}
-                cols="30"
-                rows="10"
-                onKeyDown={handleEnter}
-              ></textarea>
-            </label>
-            <label htmlFor="ask-ques-tags">
-              <h4>Tags</h4>
-              <p>Add up to 5 tags to describe what your question is about</p>
-              <input
-                type="text"
-                id="ask-ques-tags"
-                onChange={(e) => {
-                  setQuestionTags(e.target.value.split(" "));
-                }}
-                placeholder="e.g. (xml typescript wordpress)"
-              />
-            </label>
-          </div>
+    <>
+      <h1>Ask a question</h1>
+      <form className="form card" onSubmit={handleSubmit}>
+        <div className="field">
+          <label htmlFor="title">Title</label>
+          <p id="title-hint">
+            Be specific, as if you were asking another person.
+          </p>
           <input
-            type="submit"
-            value="Review Your Question"
-            className="review-btn"
+            id="title"
+            name="title"
+            required
+            maxLength={150}
+            aria-describedby="title-hint"
+            placeholder="e.g. How do I find the index of an element in an array?"
           />
-        </form>
-      </div>
-    </div>
+        </div>
+        <div className="field">
+          <label htmlFor="body">Body</label>
+          <p id="body-hint">
+            Include everything someone needs to answer. Use `backticks` for
+            code, or ``` on its own line around longer code.
+          </p>
+          <textarea
+            id="body"
+            name="body"
+            rows="12"
+            required
+            maxLength={30000}
+            aria-describedby="body-hint"
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="tags">Tags</label>
+          <p id="tags-hint">Up to 5 tags, separated by spaces.</p>
+          <input
+            id="tags"
+            name="tags"
+            required
+            aria-describedby="tags-hint"
+            placeholder="e.g. javascript arrays"
+          />
+        </div>
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+        <button type="submit" className="btn" disabled={busy}>
+          {busy ? "Posting…" : "Post your question"}
+        </button>
+      </form>
+    </>
   );
 };
 

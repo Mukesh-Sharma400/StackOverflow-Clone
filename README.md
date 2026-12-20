@@ -4,66 +4,70 @@
 
 ## Description
 
-Discover a powerful Stack Overflow clone built on the MERN stack. Harness the potential of MongoDB, ExpressJS, ReactJS, and NodeJS, combined with advanced features like Axios, Redux, Redux-Thunk, React Hooks, CORS, and Context/RESTful API integration. Enjoy a seamless experience in a feature-rich environment for all your coding queries and discussions.
+A question and answer site in the style of Stack Overflow, built on the MERN stack. A learning project, not affiliated with Stack Overflow.
+
+Live site: https://stackoverflow-mukesh.netlify.app
+
+![The question list](./screenshot.png)
 
 ## Features
 
-- MERN Stack Overflow Clone with MongoDB, ExpressJS, ReactJS, and NodeJS (MERN) stack.
-- Backend powered by Node.js and Express.js for efficient server-side processing.
-- MongoDB, a NoSQL database, handles data storage for user-generated content.
-- Frontend uses React.js for dynamic and responsive user interfaces.
-- React Hooks manage state and lifecycle events, enhancing code readability and reusability.
-- Axios is employed for making API requests for communication between frontend and backend.
-- CORS (Cross-Origin Resource Sharing) is utilized to handle cross-origin requests securely.
-- Redux and Redux-Thunk manage application state and enable asynchronous actions.
-- Context and RESTful API principles used for global state management and standardized data manipulation.
-- Features include user registration and authentication, asking and answering questions, upvoting and downvoting answers, commenting, searching for questions, and more.
-- The clone offers an intuitive user interface and powerful functionalities for both beginners and advanced users.
+- Sign up, log in and edit your profile.
+- Ask questions, post answers, and delete your own.
+- Upvote and downvote questions.
+- Search questions, browse by tag, and sort by newest, top voted or unanswered.
+- Format code in posts with backticks.
+- Responsive layout that works with a keyboard and screen readers.
 
 ## Technologies Used
 
-- [MongoDB](https://www.mongodb.com/): A NoSQL database used for persistent data storage.
-- [ExpressJS](https://expressjs.com/): A backend framework facilitating the creation of scalable and modular RESTful APIs.
-- [ReactJS](https://reactjs.org/): Forms the core of the user interface, enabling dynamic and interactive components.
-- [Node.js](https://nodejs.org/): A server-side runtime environment for efficient handling of HTTP requests, database interactions, and business logic implementation.
-- [Axios](https://axios-http.com/): A popular HTTP client for making API requests.
-- [Redux](https://redux.js.org/): A state management library employed to handle global application state and provide a predictable and centralized data flow.
-- [Redux-Thunk](https://github.com/reduxjs/redux-thunk): Middleware that enhances Redux functionality by enabling asynchronous actions for seamless integration with APIs and data fetching.
-- [CORS (Cross-Origin Resource Sharing)](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS): Employed to enable secure cross-domain communication for integration with external APIs and services.
-- [Context/RESTful API](https://restfulapi.net/rest-architectural-constraints/): Practices used for efficient data management and communication between components, ensuring a scalable and maintainable codebase.
+- **Client:** [React](https://react.dev/), [Redux Toolkit](https://redux-toolkit.js.org/), [React Router](https://reactrouter.com/), [Axios](https://axios-http.com/), [Vite](https://vite.dev/)
+- **Server:** [Node.js](https://nodejs.org/), [Express](https://expressjs.com/), [MongoDB](https://www.mongodb.com/) with [Mongoose](https://mongoosejs.com/), JSON Web Tokens
 
 ## Getting Started
 
-To run the Stack Overflow Clone locally, follow these steps:
+You need [Node.js](https://nodejs.org/) 22.12 or later.
 
-1. Clone the repository to your local machine:
+1. Clone the repository and install both parts:
 
    ```bash
    git clone https://github.com/Mukesh-Sharma400/StackOverflow-Clone.git
+   cd StackOverflow-Clone
+   npm install --prefix server
+   npm install --prefix client
    ```
 
-2. Install all client side dependencies by navigating to the client's root directory and running the following command:
+2. Start the API. The demo uses a temporary in-memory database with sample data, so MongoDB isn't needed. The first run downloads a MongoDB binary.
 
    ```bash
-   npm install
+   cd server
+   npm run demo
    ```
 
-3. Install all server side dependencies by navigating to the server's root directory and running the following command:
+   To use your own database, copy `server/.env.example` to `server/.env`, fill it in, and run `npm run dev` instead.
+
+3. In a second terminal, start the client, then open http://localhost:3000:
 
    ```bash
-   npm install
-   ```
-
-4. Create a new .env file same as .env.example and assign the following environment variables.
-
-5. Start the server side by running the following command into the server's root directory:
-
-   ```bash
+   cd client
    npm start
    ```
 
-6. Start the client side by running the following command into the client's root directory:
+The sample logins are in `server/demo.js`.
 
-   ```bash
-   npm start
-   ```
+## Checks
+
+```bash
+npm test --prefix server
+npm test --prefix client
+npm run lint --prefix client
+```
+
+## Deployment
+
+- **Client:** Vercel, configured in `vercel.json`. Import the repository and keep the root directory as it is. Set `VITE_API_URL` to use a different API.
+- **Server:** any Node.js host. Set `CONNECTION_URL` and `JWT_SECRET`, and start it with `npm start`.
+
+## Author
+
+[Mukesh Sharma](https://mukesh-sharma.vercel.app/)

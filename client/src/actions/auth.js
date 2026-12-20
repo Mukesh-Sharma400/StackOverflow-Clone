@@ -1,24 +1,21 @@
 import * as api from "../api";
-import { setCurrentUser } from "./currentUser";
+import { clearSession, saveSession } from "../utils/session";
+import { fetchAllUsers } from "./users";
 
-export const signup = (authData, navigate) => async (dispatch) => {
-  try {
-    const { data } = await api.signUp(authData);
-    dispatch({ type: "AUTH", data });
-    dispatch(setCurrentUser(JSON.parse(localStorage.getItem("Profile"))));
-    navigate("/");
-  } catch (error) {
-    console.log(error);
-  }
+const startSession = (request) => async (dispatch) => {
+  const { data } = await request;
+  saveSession(data);
+  dispatch({ type: "LOGIN", payload: data });
 };
 
-export const login = (authData, navigate) => async (dispatch) => {
-  try {
-    const { data } = await api.logIn(authData);
-    dispatch({ type: "AUTH", data });
-    dispatch(setCurrentUser(JSON.parse(localStorage.getItem("Profile"))));
-    navigate("/");
-  } catch (error) {
-    console.log(error);
-  }
+export const login = (authData) => startSession(api.logIn(authData));
+
+export const signup = (authData) => async (dispatch) => {
+  await dispatch(startSession(api.signUp(authData)));
+  dispatch(fetchAllUsers());
+};
+
+export const logout = () => (dispatch) => {
+  clearSession();
+  dispatch({ type: "LOGOUT" });
 };

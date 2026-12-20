@@ -1,83 +1,67 @@
-import React, { useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useSelector, useDispatch } from "react-redux";
-import decode from "jwt-decode";
+import { useDispatch, useSelector } from "react-redux";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { logout } from "../../actions/auth";
 import logo from "../../assets/logo.png";
-import search from "../../assets/search-solid.svg";
-import Avatar from "../../components/Avatar/Avatar";
-import { setCurrentUser } from "../../actions/currentUser";
-import "./Navbar.css";
+import searchIcon from "../../assets/search-solid.svg";
+import Avatar from "../Avatar/Avatar";
 
 const Navbar = () => {
+  const user = useSelector((state) => state.currentUser);
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { pathname, search } = useLocation();
+  const query = new URLSearchParams(search).get("q") ?? "";
 
-  var User = useSelector((state) => state.currentUserReducer);
-
-  const handleLogout = () => {
-    dispatch({ type: "LOGOUT" });
-    navigate("/");
-    dispatch(setCurrentUser(null));
+  const handleSearch = (e) => {
+    e.preventDefault();
+    const q = new FormData(e.currentTarget).get("q").trim();
+    navigate(q ? `/Questions?q=${encodeURIComponent(q)}` : "/Questions");
   };
 
-  useEffect(() => {
-    const token = User?.token;
-    if (token) {
-      const decodedToken = decode(token);
-      if (decodedToken.exp * 1000 < new Date().getTime()) {
-        handleLogout();
-      }
-    }
-    dispatch(setCurrentUser(JSON.parse(localStorage.getItem("Profile"))));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [User?.token, dispatch]);
-
   return (
-    <nav className="main-nav">
-      <div className="navbar">
-        <Link to="/" className="nav-item nav-btn">
-          <img src={logo} alt="logo" />
+    <header className="topbar">
+      <div className="topbar-inner">
+        <Link to="/" className="topbar-logo">
+          <img src={logo} alt="Stack Overflow" width="140" height="28" />
+          <span>clone</span>
         </Link>
-        <Link to="/" className="nav-item mid-nav-item nav-btn">
-          About
-        </Link>
-        <Link to="/" className="nav-item mid-nav-item nav-btn">
-          Products
-        </Link>
-        <Link to="/" className="nav-item mid-nav-item nav-btn">
-          For Teams
-        </Link>
-        <form>
-          <input type="text" placeholder="Search..." aria-label="Search..." />
-          <img src={search} alt="search" width="18" className="search-icon" />
+        {/* The key resets the field when the search in the URL changes. */}
+        <form role="search" className="search" key={query} onSubmit={handleSearch}>
+          <img src={searchIcon} alt="" width="16" />
+          <input
+            type="search"
+            name="q"
+            defaultValue={query}
+            placeholder="Search questions"
+            aria-label="Search questions"
+          />
         </form>
-        {User === null ? (
-          <Link to="/Auth" className="nav-item nav-links">
-            Log In
-          </Link>
-        ) : (
-          <>
-            <Avatar
-              backgroundColor="#009dff"
-              px="10px"
-              py="7px"
-              borderRadius="50%"
-              color="white"
-            >
-              <Link
-                to={`/Users/${User?.result?._id}`}
-                style={{ color: "white", textDecoration: "none" }}
-              >
-                {User.result.name.charAt(0).toUpperCase()}
+        <div className="topbar-user">
+          {user ? (
+            <>
+              <Link to={`/Users/${user._id}`} aria-label="Your profile">
+                <Avatar name={user.name} />
               </Link>
-            </Avatar>
-            <button className="nav-item nav-links" onClick={handleLogout}>
-              Log Out
-            </button>
-          </>
-        )}
+              <button
+                type="button"
+                className="btn btn-light"
+                onClick={() => dispatch(logout())}
+              >
+                Log out
+              </button>
+            </>
+          ) : (
+            <Link
+              to="/Auth"
+              state={{ from: pathname + search }}
+              className="btn btn-light"
+            >
+              Log in
+            </Link>
+          )}
+        </div>
       </div>
-    </nav>
+    </header>
   );
 };
 

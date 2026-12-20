@@ -1,12 +1,6 @@
-import { combineReducers } from "redux";
-import authReducer from "./auth";
-import usersReducer from "./users";
-import questionsReducer from "./questions";
-import currentUserReducer from "./currentUser";
+import { combineReducers } from "@reduxjs/toolkit";
+import currentUser from "./currentUser";
+import questions from "./questions";
+import users from "./users";
 
-export default combineReducers({
-  authReducer,
-  usersReducer,
-  questionsReducer,
-  currentUserReducer,
-});
+export default combineReducers({ currentUser, questions, users });

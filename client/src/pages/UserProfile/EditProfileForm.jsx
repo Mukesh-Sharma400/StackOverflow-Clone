@@ -1,77 +1,79 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { updateProfile } from "../../actions/users";
+import { parseTags } from "../../utils/questions";
 
-const EditProfileForm = ({ currentUser, setSwitch }) => {
+const EditProfileForm = ({ profile, onClose }) => {
   const dispatch = useDispatch();
-  const [tags, setTags] = useState("");
-  const [name, setName] = useState(currentUser?.result?.name);
-  const [about, setAbout] = useState(currentUser?.result?.about);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (tags.length === 0) {
-      dispatch(
-        updateProfile(currentUser?.result?._id, {
-          name,
-          about,
-          tags: currentUser?.result?.tags,
+    const form = new FormData(e.currentTarget);
+    setError("");
+    setBusy(true);
+    try {
+      await dispatch(
+        updateProfile(profile._id, {
+          name: form.get("name"),
+          about: form.get("about"),
+          tags: parseTags(form.get("tags")),
         })
       );
-    } else {
-      dispatch(updateProfile(currentUser?.result?._id, { name, about, tags }));
+      onClose();
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
     }
-    setSwitch(false);
   };
 
   return (
-    <div>
-      <h1 className="edit-profile-title">Edit Your Profile</h1>
-      <h2 className="edit-profile-title-2">Public information</h2>
-      <form className="edit-profile-form" onSubmit={handleSubmit}>
-        <label htmlFor="name">
-          <h3>Display name</h3>
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </label>
-        <label htmlFor="about">
-          <h3>About me</h3>
-          <textarea
-            id="about"
-            cols="30"
-            rows="10"
-            value={about}
-            onChange={(e) => setAbout(e.target.value)}
-          ></textarea>
-        </label>
-        <label htmlFor="tags">
-          <h3>Watched tags</h3>
-          <p>Add tags separated by 1 space</p>
-          <input
-            type="text"
-            id="tags"
-            onChange={(e) => setTags(e.target.value.split(" "))}
-          />
-        </label>
-        <br />
+    <form className="form card" onSubmit={handleSubmit}>
+      <div className="field">
+        <label htmlFor="name">Display name</label>
         <input
-          type="submit"
-          value="Save profile"
-          className="user-submit-btn"
-          aria-label="Save profile"
+          id="name"
+          name="name"
+          required
+          maxLength={50}
+          defaultValue={profile.name}
         />
-        <button
-          type="button"
-          className="user-cancel-btn"
-          onClick={() => setSwitch(false)}
-        >
+      </div>
+      <div className="field">
+        <label htmlFor="about">About me</label>
+        <textarea
+          id="about"
+          name="about"
+          rows="6"
+          maxLength={2000}
+          defaultValue={profile.about}
+        />
+      </div>
+      <div className="field">
+        <label htmlFor="tags">Watched tags</label>
+        <p id="tags-hint">Separate tags with spaces.</p>
+        <input
+          id="tags"
+          name="tags"
+          aria-describedby="tags-hint"
+          defaultValue={profile.tags.join(" ")}
+        />
+      </div>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="post-actions">
+        <button type="submit" className="btn" disabled={busy}>
+          Save profile
+        </button>
+        <button type="button" className="btn btn-light" onClick={onClose}>
           Cancel
         </button>
-      </form>
-    </div>
+      </div>
+    </form>
   );
 };
 
