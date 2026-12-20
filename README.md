@@ -1,14 +1,12 @@
 # Stack Overflow Clone
 
-![Stack Overflow Clone](./thumbnail.jpg)
-
 ## Description
 
 A question and answer site in the style of Stack Overflow, built on the MERN stack. A learning project, not affiliated with Stack Overflow.
 
 Live site: https://stack-overflow-clone-omega-three.vercel.app
 
-![The question list](./screenshot.png)
+![The question list, with sample questions](./screenshot.png)
 
 ## Features
 
