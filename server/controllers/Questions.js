@@ -8,11 +8,15 @@ const notFound = (res) =>
 export const AskQuestion = async (req, res) => {
   const questionTitle = readText(req.body, "questionTitle", {
     label: "Title",
+    min: 15,
     max: 150,
+    words: true,
   });
   const questionBody = readText(req.body, "questionBody", {
     label: "Body",
+    min: 30,
     max: 30000,
+    words: true,
   });
   const questionTags = readTags(req.body?.questionTags, { min: 1, max: 5 });
 

@@ -42,8 +42,9 @@ before(async () => {
     await call("POST", "/questions/Ask", {
       token: owner.token,
       body: {
-        questionTitle: "Title",
-        questionBody: "Body",
+        questionTitle: "How do I centre a div on the page?",
+        questionBody:
+          "I tried margin auto but it only centres it from side to side.",
         questionTags: ["CSS", "css", " html "],
         userPosted: "someone else",
         upVote: ["fake"],
@@ -119,7 +120,10 @@ test("votes toggle and switch", async () => {
 test("only the author can delete an answer, and the count stays right", async () => {
   const { data } = await call("PATCH", `/answer/post/${question._id}`, {
     token: other.token,
-    body: { answerBody: "Answer", noOfAnswers: 99 },
+    body: {
+      answerBody: "Use flexbox on the parent element.",
+      noOfAnswers: 99,
+    },
   });
   assert.equal(data.noOfAnswers, 1);
 
@@ -150,4 +154,58 @@ test("only the owner can delete a question", async () => {
   assert.equal(await remove(question._id, other.token), 403);
   assert.equal(await remove(question._id, owner.token), 200);
   assert.equal(await currentQuestion(), undefined);
+});
+
+test("refuses junk questions and answers", async () => {
+  const ask = async (body) =>
+    (
+      await call("POST", "/questions/Ask", {
+        token: other.token,
+        body: {
+          questionTitle: "How do I read a file in Node?",
+          questionBody: "I want to read a text file line by line in Node.js.",
+          questionTags: ["node.js"],
+          ...body,
+        },
+      })
+    ).data.message ?? "accepted";
+  assert.match(await ask({ questionTitle: "Gggggggggggggggg" }), /real words/);
+  assert.match(await ask({ questionTitle: "How ia this" }), /at least 15/);
+  assert.match(await ask({ questionBody: "Hhhhh" }), /at least 30/);
+  assert.match(
+    await ask({
+      questionBody:
+        "jxfgjfhghnlnslsnklfnsfvijklfnknwklejkjifklsdnfsijfklemklfjiejfkf",
+    }),
+    /real words/
+  );
+  assert.match(await ask({ questionTags: ["HTML,CSS,JS"] }), /Tags can only/);
+
+  const answer = async (answerBody) =>
+    (
+      await call("PATCH", `/answer/post/${question._id}`, {
+        token: other.token,
+        body: { answerBody },
+      })
+    ).status;
+  assert.equal(await answer("jjjj"), 400);
+  assert.equal(await answer("njnjjjj njnjjjj njnjjjj"), 400);
+});
+
+test("limits how many questions one member can ask in an hour", async () => {
+  const { token } = (await signUp("busy")).data;
+  const statuses = [];
+  for (let i = 0; i < 6; i++) {
+    const { status } = await call("POST", "/questions/Ask", {
+      token,
+      body: {
+        questionTitle: `Question number ${i} about arrays`,
+        questionBody:
+          "How do I remove the last item from an array in JavaScript?",
+        questionTags: ["javascript"],
+      },
+    });
+    statuses.push(status);
+  }
+  assert.deepEqual(statuses, [200, 200, 200, 200, 200, 429]);
 });

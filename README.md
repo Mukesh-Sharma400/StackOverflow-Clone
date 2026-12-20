@@ -15,6 +15,7 @@ Live site: https://stack-overflow-clone-omega-three.vercel.app
 - Upvote and downvote questions.
 - Search questions, browse by tag, and sort by newest, top voted or unanswered.
 - Format code in posts with backticks.
+- Keeps out junk posts: the server refuses keyboard mashing such as "Gggggg" and very short posts, and limits each member to 5 questions and 20 answers an hour.
 - Responsive layout that works with a keyboard and screen readers.
 
 ## Technologies Used
@@ -65,6 +66,18 @@ npm run lint --prefix client
 
 - **Client:** Vercel, configured in `client/vercel.json`. Import the repository and set Root Directory to `client`. Set `VITE_API_URL` to use a different API.
 - **Server:** any Node.js host. Set `CONNECTION_URL` and `JWT_SECRET`, and start it with `npm start`.
+
+## Resetting the live data
+
+`server/reset.js` deletes every member, question and answer in the database, then adds the sample data in `server/data/sample.js`. It reads `CONNECTION_URL` from `server/.env`, and only shows what it would delete unless you add `--yes`.
+
+```bash
+cd server
+npm run reset            # shows what would be deleted
+npm run reset -- --yes   # deletes it and adds the sample data
+```
+
+The sample members get random passwords that are never shown, so nobody can log in as them.
 
 ## Author
 
