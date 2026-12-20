@@ -6,7 +6,7 @@
 
 A question and answer site in the style of Stack Overflow, built on the MERN stack. A learning project, not affiliated with Stack Overflow.
 
-Live site: https://stackoverflow-mukesh.netlify.app
+Live site: https://stack-overflow-clone-omega-three.vercel.app
 
 ![The question list](./screenshot.png)
 
